@@ -1,6 +1,7 @@
 package com.quintonc.vs_sails.items;
 
 import com.quintonc.vs_sails.util.ConnectivityUtils;
+import com.quintonc.vs_sails.blocks.SailBlock;
 import com.quintonc.vs_sails.registration.SailsItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
@@ -19,6 +20,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 import org.valkyrienskies.core.api.ships.ServerShip;
+import org.valkyrienskies.core.api.ships.LoadedServerShip;
 import org.valkyrienskies.mod.common.VSGameUtilsKt;
 import org.valkyrienskies.mod.common.assembly.ShipAssembler;
 import java.util.Objects;
@@ -45,6 +47,9 @@ public class DedicationBottle extends Item {
                 Set<BlockPos> blocksToAssemble = ConnectivityUtils.tryFillByConnectivity(serverLevel, context.getClickedPos(), context.getPlayer());
                 if (blocksToAssemble != null) {
                     ServerShip ship = ShipAssembler.assembleToShip(serverLevel, blocksToAssemble, 1.0);
+                    if (ship instanceof LoadedServerShip loadedShip) {
+                        SailBlock.recountSails(serverLevel, loadedShip);
+                    }
 
                     if (context.getItemInHand().hasCustomHoverName()) {
 

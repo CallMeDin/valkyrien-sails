@@ -393,6 +393,31 @@ public class SailBlock extends Block implements ICopyableBlock {
         //LOGGER.info("(a) NUMSAILS: " + controller.numSails);
     }
 
+    public static void recountSails(ServerLevel world, LoadedServerShip ship) {
+        SailsShipControl controller = SailsShipControl.getOrCreate(ship, world);
+        controller.numSails = 0;
+        controller.numSquareSails = 0;
+        controller.numFnASails = 0;
+
+        var bounds = ship.getShipAABB();
+        if (bounds == null) {
+            return;
+        }
+
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
+            for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
+                for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
+                    cursor.set(x, y, z);
+                    BlockState state = world.getBlockState(cursor);
+                    if (state.getBlock() instanceof SailBlock sail && state.getValue(SET)) {
+                        sail.addSailToShip(world, cursor, controller);
+                    }
+                }
+            }
+        }
+    }
+
     private void removeSailFromShip(Level world, BlockPos pos, SailsShipControl controller) {
         char sailType = calculateSailType(world, pos, controller);
         if (sailType == 's') {
@@ -496,17 +521,22 @@ public class SailBlock extends Block implements ICopyableBlock {
     @Override
     public @Nullable CompoundTag onPaste(@NotNull ServerLevel serverLevel, @NotNull BlockPos blockPos, @NotNull BlockState blockState, @NotNull Map<Long, Long> map, @NotNull Map<Long, ? extends Pair<? extends Vector3d, ? extends Vector3d>> map1, @Nullable CompoundTag compoundTag) {
         ServerShip serverShip = VSGameUtilsKt.getShipManagingPos(serverLevel, blockPos);
+        if (serverShip instanceof LoadedServerShip loadedShip) {
+            recountSails(serverLevel, loadedShip);
+            return null;
+        }
         if (serverShip == null) {
             return null;
         }
 
+        long expectedShipId = serverShip.getId();
         ValkyrienSkiesMod.getApi().getShipLoadEvent().on((shipLoadEvent, handler) -> {
             LoadedServerShip ship = shipLoadEvent.getShip();
-            SailsShipControl controller = SailsShipControl.getOrCreate(ship, serverLevel);
-            addSailToShip(serverLevel, blockPos, controller);
-            handler.unregister();
+            if (ship.getId() == expectedShipId) {
+                recountSails(serverLevel, ship);
+                handler.unregister();
+            }
         });
         return null;
     }
-
 }
